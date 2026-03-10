@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLASHCARDS cursos CAFARMA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos para a animação de virar a carta */
+        .perspective-1000 { perspective: 1000px; }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .card-inner.is-flipped { transform: rotateY(180deg); }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            border-radius: 1rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+        }
+        .card-front {
+            background-color: #ffffff;
+            border: 2px solid #e2e8f0;
+            color: #1e293b;
+            font-weight: 600;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #f0f7ff;
+            border: 2px solid #3b82f6;
+            color: #1e40af;
+            font-weight: 700;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col font-sans text-slate-900">
+
+    <!-- Cabeçalho -->
+    <header class="bg-blue-800 text-white shadow-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-6 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
+            <h1 class="text-xl md:text-2xl font-black tracking-tight uppercase italic">FLASHCARDS cursos CAFARMA</h1>
+            <div class="flex items-center gap-4 bg-blue-900/40 px-5 py-2 rounded-full border border-white/10">
+                <span class="text-sm font-medium">Progresso: <span id="progress-val" class="font-bold text-blue-200">0/14</span></span>
+                <button onclick="toggleView()" id="nav-btn" class="bg-white text-blue-800 px-4 py-1 rounded-lg text-xs font-black hover:bg-blue-50 transition-all shadow-sm">
+                    VER RESUMO
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow p-4 md:p-8 max-w-7xl mx-auto w-full">
+        
+        <!-- Vista da Grelha de Flashcards (4x4 adaptável) -->
+        <div id="grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Os cartões são gerados dinamicamente via JS -->
+        </div>
+
+        <!-- Vista de Resumo Final -->
+        <div id="summary-container" class="hidden max-w-3xl mx-auto animate-fade-in">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="bg-slate-900 p-8 text-white text-center">
+                    <h2 class="text-2xl font-black uppercase tracking-widest italic">Análise de Performance</h2>
+                </div>
+                
+                <div class="p-8">
+                    <div class="grid grid-cols-2 gap-6 mb-10">
+                        <div class="bg-emerald-50 border border-emerald-100 p-6 rounded-2xl text-center">
+                            <span class="block text-emerald-600 text-xs font-black uppercase tracking-tighter mb-1">Acertos</span>
+                            <span id="stat-correct" class="text-5xl font-black text-emerald-700">0</span>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-100 p-6 rounded-2xl text-center">
+                            <span class="block text-rose-600 text-xs font-black uppercase tracking-tighter mb-1">Erros</span>
+                            <span id="stat-wrong" class="text-5xl font-black text-rose-700">0</span>
+                        </div>
+                    </div>
+
+                    <div id="revision-section" class="mb-8 hidden">
+                        <h3 class="text-slate-400 text-xs font-black uppercase tracking-widest mb-4 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            Precisa de Revisão
+                        </h3>
+                        <div id="error-list" class="space-y-3 max-h-80 overflow-y-auto pr-2 custom-scrollbar">
+                            <!-- Lista de erros -->
+                        </div>
+                    </div>
+
+                    <div id="success-msg" class="text-center py-10 hidden">
+                        <div class="bg-emerald-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <p class="text-slate-600 font-bold">Incrível! Dominou todas as cartas!</p>
+                    </div>
+
+                    <div class="flex flex-col gap-4">
+                        <button onclick="toggleView()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-black hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 uppercase text-sm">
+                            Voltar aos Flashcards
+                        </button>
+                        <button onclick="resetGame()" class="w-full bg-slate-100 text-slate-500 py-4 rounded-2xl font-black hover:bg-slate-200 transition-all uppercase text-sm flex items-center justify-center gap-2">
+                            Limpar Progresso
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="bg-white border-t border-slate-200 py-8 px-6 mt-12">
+        <div class="max-w-4xl mx-auto text-center">
+            <p class="text-[10px] md:text-xs text-slate-400 leading-relaxed italic">
+                Esses flashcards são recursos educacionais de memorização para profissionais da farmácia. não se automedique, procure um médico e ou um farmacêutico e leia a bula dos medicamentos. todas marcas mencionadas pertencem aos seus respectivos laboratórios. rodrigotreinamentos.com.br direitos reservados.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // Dados das posologias
+        const FLASHCARDS_DATA = [
+            { p: "Qual a posologia do Sabonete de Enxofre para acne em Adultos?", r: "Lavar o rosto pela manhã e à noite." },
+            { p: "Qual a posologia do Peróxido de Benzila (Gel) para acne em Adultos?", r: "Aplicar à noite, antes de dormir." },
+            { p: "Qual a posologia do Elixir Galenogal para acne em Adultos?", r: "15ml com as principais refeições." },
+            { p: "Qual a posologia da Fexofenadina 180mg para alergia em Adultos?", r: "01 comprimido a cada 24 horas." },
+            { p: "Qual a posologia da Loratadina 10mg para alergia em Adultos?", r: "01 comprimido a cada 24 horas." },
+            { p: "Qual a posologia da Loratadina 1mg/ml (Xarope) para alergia em Infantil (2-12 anos)?", r: "Peso < 30kg: 5ml (1x/dia); Peso > 30kg: 10ml (1x/dia)." },
+            { p: "Qual a posologia do Sulfato Ferroso para anemia em Adultos?", r: "01 comprimido ao dia, antes de uma refeição." },
+            { p: "Qual a posologia do Sadol para anemia em Infantil (4-6 anos)?", r: "5ml duas vezes ao dia." },
+            { p: "Qual a posologia do Seakalm 260mg (Passiflora) para ansiedade em Adultos?", r: "02 comprimidos, duas vezes ao dia." },
+            { p: "Qual a posologia do Calman (Xarope) para ansiedade em Infantil (2-5 anos)?", r: "5ml, 1 ou 2 vezes ao dia." },
+            { p: "Qual a posologia do Apevitin BC para baixo apetite em Adultos?", r: "15ml ao deitar." },
+            { p: "Qual a posologia do Apevitin BC para baixo apetite em Infantil (2-6 anos)?", r: "No máximo 10ml em doses fracionadas." },
+            { p: "Qual a posologia do Sal de Fruto Eno para azia em Adultos?", r: "01 sachê ou 1 colher de chá em 200ml de água." },
+            { p: "Qual a posologia do Hepatilon (Líquido) para má digestão em Adultos?", r: "10ml de 06 em 06 horas." }
+        ];
+
+        let results = {}; // Armazena { index: 'certo' | 'errado' }
+        let currentView = 'grid';
+
+        function init() {
+            renderGrid();
+            updateStats();
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('grid-container');
+            container.innerHTML = FLASHCARDS_DATA.map((item, index) => `
+                <div class="flex flex-col gap-3 group">
+                    <div class="h-48 perspective-1000">
+                        <div id="card-${index}" class="card-inner" onclick="flipCard(${index})">
+                            <div class="card-face card-front">
+                                <span>${item.p}</span>
+                                <div class="absolute bottom-2 right-3 opacity-30">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                </div>
+                            </div>
+                            <div class="card-face card-back">
+                                <span>${item.r}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="setScore(${index}, 'errado')" 
+                                class="flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-tighter transition-all flex items-center justify-center gap-1 ${results[index] === 'errado' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100'}">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            Errei
+                        </button>
+                        <button onclick="setScore(${index}, 'certo')" 
+                                class="flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-tighter transition-all flex items-center justify-center gap-1 ${results[index] === 'certo' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-100'}">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                            Acertei
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function flipCard(idx) {
+            document.getElementById(`card-${idx}`).classList.toggle('is-flipped');
+        }
+
+        function setScore(idx, status) {
+            results[idx] = status;
+            renderGrid();
+            updateStats();
+        }
+
+        function updateStats() {
+            const count = Object.keys(results).length;
+            document.getElementById('progress-val').innerText = `${count}/${FLASHCARDS_DATA.length}`;
+            
+            const correct = Object.values(results).filter(v => v === 'certo').length;
+            const wrong = Object.values(results).filter(v => v === 'errado').length;
+            
+            document.getElementById('stat-correct').innerText = correct;
+            document.getElementById('stat-wrong').innerText = wrong;
+
+            const errorList = document.getElementById('error-list');
+            const errors = FLASHCARDS_DATA.filter((_, i) => results[i] === 'errado');
+            
+            if (errors.length > 0) {
+                document.getElementById('revision-section').classList.remove('hidden');
+                document.getElementById('success-msg').classList.add('hidden');
+                errorList.innerHTML = errors.map(card => `
+                    <div class="bg-slate-50 border-l-4 border-rose-400 p-4 rounded-r-xl">
+                        <p class="text-xs font-bold text-slate-700 mb-1">${card.p}</p>
+                        <p class="text-xs font-black text-rose-600 uppercase tracking-tighter">${card.r}</p>
+                    </div>
+                `).join('');
+            } else if (count > 0 && wrong === 0) {
+                document.getElementById('revision-section').classList.add('hidden');
+                document.getElementById('success-msg').classList.remove('hidden');
+            }
+        }
+
+        function toggleView() {
+            const grid = document.getElementById('grid-container');
+            const summary = document.getElementById('summary-container');
+            const btn = document.getElementById('nav-btn');
+
+            if (currentView === 'grid') {
+                grid.classList.add('hidden');
+                summary.classList.remove('hidden');
+                btn.innerText = "VOLTAR";
+                currentView = 'summary';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                grid.classList.remove('hidden');
+                summary.classList.add('hidden');
+                btn.innerText = "VER RESUMO";
+                currentView = 'grid';
+            }
+        }
+
+        function resetGame() {
+            if(confirm("Deseja realmente limpar todo o seu progresso?")) {
+                results = {};
+                if (currentView === 'summary') toggleView();
+                init();
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
